@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build Log — Projects + Journal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      background: #fafafa;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      padding: 40px 40px 20px;
+      border-bottom: 1px solid #e5e5e5;
+      background: #fff;
+    }
+
+    .header h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .header .subtitle {
+      font-size: 13px;
+      color: #999;
+    }
+
+    /* Filter bar */
+    .filter-bar {
+      padding: 16px 40px;
+      background: #fff;
+      border-bottom: 1px solid #e5e5e5;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 6px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: #fff;
+      color: #666;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .filter-btn:hover {
+      border-color: #999;
+      color: #333;
+    }
+
+    .filter-btn.active {
+      background: #1a1a1a;
+      border-color: #1a1a1a;
+      color: #fff;
+    }
+
+    .filter-label {
+      font-size: 11px;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* Main layout */
+    .main {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: calc(100vh - 140px);
+    }
+
+    @media (max-width: 900px) {
+      .main {
+        grid-template-columns: 1fr;
+      }
+      .timeline-sidebar {
+        display: none;
+      }
+    }
+
+    /* Timeline sidebar */
+    .timeline-sidebar {
+      background: #fff;
+      border-right: 1px solid #e5e5e5;
+      padding: 30px 20px;
+      overflow-y: auto;
+      position: sticky;
+      top: 0;
+      height: calc(100vh - 140px);
+    }
+
+    .timeline-mini {
+      position: relative;
+      padding-left: 20px;
+    }
+
+    .timeline-spine {
+      position: absolute;
+      left: 6px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: #ddd;
+    }
+
+    .timeline-item {
+      position: relative;
+      padding: 12px 0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -17px;
+      top: 16px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ddd;
+      transition: all 0.2s ease;
+    }
+
+    .timeline-item:hover::before {
+      background: #999;
+    }
+
+    .timeline-item.active::before {
+      background: #1a1a1a;
+      transform: scale(1.25);
+    }
+
+    .timeline-item.filtered-out {
+      opacity: 0.3;
+    }
+
+    .timeline-item .date {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .timeline-item .name {
+      font-size: 13px;
+      font-weight: 500;
+      color: #333;
+      margin-top: 2px;
+    }
+
+    .timeline-item.active .name {
+      color: #1a1a1a;
+    }
+
+    /* Blog feed */
+    .blog-feed {
+      padding: 40px;
+      max-width: 700px;
+    }
+
+    .blog-entry {
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      transition: all 0.3s ease;
+    }
+
+    .blog-entry.filtered-out {
+      display: none;
+    }
+
+    .blog-entry .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+
+    .blog-entry .entry-meta {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .blog-entry .entry-date {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .blog-entry .entry-project {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      padding: 3px 8px;
+      background: #f0f0f0;
+      border-radius: 3px;
+      color: #666;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .blog-entry .entry-project:hover {
+      background: #1a1a1a;
+      color: #fff;
+    }
+
+    .blog-entry h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    .blog-entry .entry-body {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #444;
+    }
+
+    .blog-entry .entry-body p {
+      margin-bottom: 12px;
+    }
+
+    .blog-entry .entry-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .blog-entry .entry-body strong {
+      font-weight: 500;
+      color: #1a1a1a;
+    }
+
+    .blog-entry .entry-body ul {
+      margin: 12px 0;
+      padding-left: 20px;
+    }
+
+    .blog-entry .entry-body li {
+      margin-bottom: 6px;
+    }
+
+    .blog-entry .entry-links {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      gap: 16px;
+    }
+
+    .blog-entry .entry-links a {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #6366f1;
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .blog-entry .entry-links a:hover {
+      text-decoration: underline;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+
+    .empty-state h3 {
+      font-size: 14px;
+      font-weight: 400;
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Build Log</h1>
+    <p class="subtitle">Experiments, failures, and what actually worked</p>
+  </header>
+
+  <div class="filter-bar">
+    <span class="filter-label">Filter:</span>
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="session-zero">Session Zero</button>
+    <button class="filter-btn" data-filter="aimons">AImons</button>
+    <button class="filter-btn" data-filter="present">Present</button>
+    <button class="filter-btn" data-filter="snowbunny">SnowBunny</button>
+    <button class="filter-btn" data-filter="fitnesscoach">FitnessCoach</button>
+    <button class="filter-btn" data-filter="focus-coach">Focus Coach</button>
+    <button class="filter-btn" data-filter="video-pipeline">Video Pipeline</button>
+    <button class="filter-btn" data-filter="design-spec">Design Spec</button>
+    <button class="filter-btn" data-filter="project-timeline">Timeline</button>
+  </div>
+
+  <main class="main">
+    <!-- Mini timeline sidebar -->
+    <aside class="timeline-sidebar">
+      <div class="timeline-mini">
+        <div class="timeline-spine"></div>
+
+        <div class="timeline-item" data-project="project-timeline">
+          <span class="date">Mar 2026</span>
+          <div class="name">Project Timeline</div>
+        </div>
+
+        <div class="timeline-item" data-project="design-spec">
+          <span class="date">Mar 2026</span>
+          <div class="name">Design Spec</div>
+        </div>
+
+        <div class="timeline-item" data-project="video-pipeline">
+          <span class="date">Mar 2026</span>
+          <div class="name">Video Pipeline</div>
+        </div>
+
+        <div class="timeline-item" data-project="focus-coach">
+          <span class="date">Feb 2026</span>
+          <div class="name">Focus Coach</div>
+        </div>
+
+        <div class="timeline-item" data-project="fitnesscoach">
+          <span class="date">Jan-Feb 2026</span>
+          <div class="name">FitnessCoach</div>
+        </div>
+
+        <div class="timeline-item" data-project="snowbunny">
+          <span class="date">Jan 2026</span>
+          <div class="name">SnowBunny</div>
+        </div>
+
+        <div class="timeline-item" data-project="present">
+          <span class="date">Jan 2026</span>
+          <div class="name">Present Gallery</div>
+        </div>
+
+        <div class="timeline-item" data-project="aimons">
+          <span class="date">Jan 2026</span>
+          <div class="name">AImons</div>
+        </div>
+
+        <div class="timeline-item" data-project="session-zero">
+          <span class="date">Dec 2025 - Jan 2026</span>
+          <div class="name">Session Zero</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Blog entries -->
+    <section class="blog-feed">
+
+      <!-- Entry 9: Project Timeline -->
+      <article class="blog-entry" data-project="project-timeline">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Mar 19-20, 2026</span>
+            <span class="entry-project" onclick="filterByProject('project-timeline')">Timeline</span>
+          </div>
+        </div>
+        <h2>Project Timeline: Visualizing the Journey</h2>
+        <div class="entry-body">
+          <p>Built a vertical timeline showing all these projects - when they happened, how they connect. Symby drafted the code, I iterated on the design.</p>
+          <p><strong>Bugs along the way:</strong> Connection lines anchored to hardcoded positions instead of actual nodes. Jump links between related sprints broke when modals updated. Had to "pull the camera back" multiple times when small fixes cascaded into bigger bugs.</p>
+          <p><strong>Now considering:</strong> Pairing this with a blog (these entries!) so the timeline links to longer stories.</p>
+        </div>
+        <div class="entry-links">
+          <a href="http://100.85.149.97:8787/project-timeline-viz/" target="_blank">Live</a>
+        </div>
+      </article>
+
+      <!-- Entry 8: Design Spec -->
+      <article class="blog-entry" data-project="design-spec">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Mar 17-18, 2026</span>
+            <span class="entry-project" onclick="filterByProject('design-spec')">Design Spec</span>
+          </div>
+        </div>
+        <h2>Design Spec Extraction: Reverse Engineering Uber</h2>
+        <div class="entry-body">
+          <p>Found Uber's open source uSpec project for automating design specs. Got excited, wanted to build something similar.</p>
+          <p><strong>The confusion:</strong> uSpec goes Figma -> Spec. My problem is Live Product -> Figma - catching when engineers build something off-spec. That's the reverse direction.</p>
+          <p><strong>What I built instead:</strong> Two Playwright-based tools:</p>
+          <ul>
+            <li><strong>Token Report</strong> - extracts all spacing, typography, colors, strokes from a URL, shows frequency counts</li>
+            <li><strong>Visual Overlay</strong> - full-page screenshot with interactive overlays showing exactly where each property appears</li>
+          </ul>
+          <p><strong>Key debugging lesson:</strong> Text elements were fragmenting into individual characters. Had to implement a two-pass system to capture text containers instead of every DOM node.</p>
+        </div>
+      </article>
+
+      <!-- Entry 7: Video Pipeline -->
+      <article class="blog-entry" data-project="video-pipeline">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Mar 16-17, 2026</span>
+            <span class="entry-project" onclick="filterByProject('video-pipeline')">Video Pipeline</span>
+          </div>
+        </div>
+        <h2>Video Screenshot Pipeline: V1 to V4</h2>
+        <div class="entry-body">
+          <p>Needed unique screenshots from app walkthrough videos. FFmpeg extracts frames, but you get hundreds of near-duplicates.</p>
+          <ul>
+            <li><strong>V1:</strong> Raw frame extraction. Way too many duplicates.</li>
+            <li><strong>V2:</strong> Perceptual hashing. Reduced frames but missed subtle state changes.</li>
+            <li><strong>V3:</strong> Lower similarity threshold. Better, but still had identical frames.</li>
+          </ul>
+          <p><strong>The breakthrough (V4):</strong> Two-pass deduplication. First pass catches sequential duplicates. Second pass catches non-consecutive duplicates (same screen appearing multiple times).</p>
+          <p><strong>What I learned:</strong> Don't optimize for speed when accuracy matters. The methodical approach - analyze failures, understand why, test incrementally - beats "let me just try this."</p>
+        </div>
+      </article>
+
+      <!-- Entry 6: Focus Coach -->
+      <article class="blog-entry" data-project="focus-coach">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Feb 9, 2026</span>
+            <span class="entry-project" onclick="filterByProject('focus-coach')">Focus Coach</span>
+          </div>
+        </div>
+        <h2>Focus Coach: The API Key Wall</h2>
+        <div class="entry-body">
+          <p>I needed ADHD coaching - body doubling for boring contract work. Designed a whole Focus Dashboard with widgets and timers.</p>
+          <p><strong>The mistake:</strong> Symby built it assuming API access. But I use Claude Max plan - no API keys. The entire architecture was wrong.</p>
+          <p><strong>The lesson:</strong> When building something novel, test the basic assumption first. "Can this work without API keys?" should've been question one.</p>
+          <p><strong>What we did instead:</strong> I became my own focus coach. Symby learned the patterns, embodied the coaching approach. No new infrastructure needed - just a skill and explicit patterns.</p>
+        </div>
+      </article>
+
+      <!-- Entry 5: FitnessCoach -->
+      <article class="blog-entry" data-project="fitnesscoach">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Jan 30 - Feb 2026</span>
+            <span class="entry-project" onclick="filterByProject('fitnesscoach')">FitnessCoach</span>
+          </div>
+        </div>
+        <h2>FitnessCoach: Workout Notes and Memory</h2>
+        <div class="entry-body">
+          <p>Existing app generated workouts but didn't learn. I wanted it to remember that Bulgarian split squats hurt my knees, that I need variety to stay motivated.</p>
+          <p><strong>Flawed thinking:</strong> Wanted a chat persona for the coach. Symby pushed back - I don't want to converse during workouts. The coach should be smart, not chatty. Show insights at generation time, not during reps.</p>
+          <p><strong>Built:</strong> Coach memory notes, stored per-exercise learnings, progression recommendations at workout generation.</p>
+        </div>
+        <div class="entry-links">
+          <a href="https://github.com/Ngisedesign/fitnesscoach" target="_blank">Repo</a>
+        </div>
+      </article>
+
+      <!-- Entry 4: SnowBunny -->
+      <article class="blog-entry" data-project="snowbunny">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Jan 28-29, 2026</span>
+            <span class="entry-project" onclick="filterByProject('snowbunny')">SnowBunny</span>
+          </div>
+        </div>
+        <h2>SnowBunny: The Ski Trip AImon</h2>
+        <div class="entry-body">
+          <p>Kids wanted to ski. I wanted to avoid chain requirements, pick good snow, find family-friendly prices. Built an AImon to scan 17 Tahoe resorts daily.</p>
+          <p><strong>What I overcomplicated:</strong> Started scraping deal pages before the basics worked. Should've validated the core scoring system first.</p>
+          <p><strong>What actually worked:</strong></p>
+          <ul>
+            <li>Wake intelligence - check sentinel resorts before running full pipeline</li>
+            <li>Snow freshness scoring (powder vs packed vs artificial)</li>
+            <li>Family value weighting (kids packages, drive time)</li>
+          </ul>
+          <p><strong>Still using it:</strong> Checks in during snow season, sleeps when dry.</p>
+        </div>
+      </article>
+
+      <!-- Entry 3: Present Gallery -->
+      <article class="blog-entry" data-project="present">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Jan 22-23, 2026</span>
+            <span class="entry-project" onclick="filterByProject('present')">Present</span>
+          </div>
+        </div>
+        <h2>Present Gallery: Making Agent Outputs Visible</h2>
+        <div class="entry-body">
+          <p>The agents were producing good analysis, but I couldn't review it easily. Everything was markdown files in folders.</p>
+          <p>Built a visual interface on Fly.dev - warm sepia tones, mixed typography, source attribution. A shared dashboard between me and Symby.</p>
+          <p><strong>Where I overcorrected:</strong> Asked for improvements, got excessive emoji spam that killed the aesthetic. Learned to compare changes against approved aesthetic before deploying.</p>
+          <p><strong>Key insight:</strong> Present isn't just output formatting - it's the interface between us. A visual space where project progress is tangible.</p>
+        </div>
+      </article>
+
+      <!-- Entry 2: AImons -->
+      <article class="blog-entry" data-project="aimons">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Jan 21-22, 2026</span>
+            <span class="entry-project" onclick="filterByProject('aimons')">AImons</span>
+          </div>
+        </div>
+        <h2>AImons: Four Agents in One Night</h2>
+        <div class="entry-body">
+          <p>Started overthinking file organization for Scout, my research agent. That spiraled into: what if Scout wasn't alone?</p>
+          <p>Built four specialists in one night:</p>
+          <ul>
+            <li><strong>Scout</strong> - research, data gathering</li>
+            <li><strong>Critic</strong> - analyze what Scout found</li>
+            <li><strong>Scribe</strong> - turn analysis into deliverables</li>
+            <li><strong>Pixel</strong> - build the thing</li>
+          </ul>
+          <p>Validated on SLAG (Skate Like A Girl) - a real nonprofit website audit. If any agent produced garbage, the next step would fail.</p>
+          <p><strong>What surprised me:</strong> Pixel worked on the first try. Hand it a project brief and brand guidelines, it outputs a deployable webpage. $0.70 in API calls.</p>
+          <p><strong>What I almost did wrong:</strong> My instinct was to make these stateful - give them memory, have them coordinate. That would've taken weeks. Keeping them stateless and dumb, with Symby as the only one holding continuity, was the boring-but-correct choice.</p>
+        </div>
+      </article>
+
+      <!-- Entry 1: Session Zero -->
+      <article class="blog-entry" data-project="session-zero">
+        <div class="entry-header">
+          <div class="entry-meta">
+            <span class="entry-date">Dec 2025 - Jan 2026</span>
+            <span class="entry-project" onclick="filterByProject('session-zero')">Session Zero</span>
+          </div>
+        </div>
+        <h2>Session Zero: I Deployed the Wrong Branch</h2>
+        <div class="entry-body">
+          <p>I asked Symby to deploy while my partner was actively committing to main. Deployed a broken feature branch. When "Cannot GET /" appeared, I spent way too long debugging deployment configs before realizing: this was a React Native mobile app. You can't put that on the web.</p>
+          <p>I'd been building for phones while picturing a link to text to friends.</p>
+          <p><strong>The fix:</strong> Enable Expo Web export, deploy that instead. The boring answer was correct - step back, understand the goal, do the straightforward thing.</p>
+          <p><strong>Built:</strong> D&D voice companion with ElevenLabs integration</p>
+        </div>
+        <div class="entry-links">
+          <a href="https://session-zero.vercel.app" target="_blank">Live</a>
+          <a href="https://github.com/Ngisedesign/session-zero" target="_blank">Repo</a>
+        </div>
+      </article>
+
+    </section>
+  </main>
+
+  <script>
+    // Current filter state
+    let currentFilter = 'all';
+
+    // Filter by project
+    function filterByProject(projectId) {
+      currentFilter = projectId;
+      applyFilter();
+    }
+
+    // Apply current filter
+    function applyFilter() {
+      const entries = document.querySelectorAll('.blog-entry');
+      const timelineItems = document.querySelectorAll('.timeline-item');
+      const filterBtns = document.querySelectorAll('.filter-btn');
+
+      // Update filter buttons
+      filterBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === currentFilter);
+      });
+
+      // Update blog entries
+      entries.forEach(entry => {
+        if (currentFilter === 'all' || entry.dataset.project === currentFilter) {
+          entry.classList.remove('filtered-out');
+        } else {
+          entry.classList.add('filtered-out');
+        }
+      });
+
+      // Update timeline sidebar
+      timelineItems.forEach(item => {
+        if (currentFilter === 'all') {
+          item.classList.remove('filtered-out', 'active');
+        } else if (item.dataset.project === currentFilter) {
+          item.classList.remove('filtered-out');
+          item.classList.add('active');
+        } else {
+          item.classList.add('filtered-out');
+          item.classList.remove('active');
+        }
+      });
+    }
+
+    // Set up filter button listeners
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        applyFilter();
+      });
+    });
+
+    // Set up timeline item listeners
+    document.querySelectorAll('.timeline-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const projectId = item.dataset.project;
+        // Toggle: if already active, show all
+        if (currentFilter === projectId) {
+          currentFilter = 'all';
+        } else {
+          currentFilter = projectId;
+        }
+        applyFilter();
+
+        // Scroll to first matching entry
+        if (currentFilter !== 'all') {
+          const firstEntry = document.querySelector(`.blog-entry[data-project="${currentFilter}"]`);
+          if (firstEntry) {
+            firstEntry.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

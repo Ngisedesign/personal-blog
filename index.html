@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work Timeline — Real Data</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      background: #fff;
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 80px 20px;
+    }
+
+    .timeline-container {
+      position: relative;
+      width: 900px;
+      max-width: 100%;
+    }
+
+    svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 40px 10px;
+      }
+      .timeline-container {
+        width: 100%;
+      }
+      /* Show connection lines at higher opacity on mobile since hover doesn't work */
+      .connection-group .connection-line,
+      .connection-group .connection-line-alt,
+      .connection-group .connection-line-warm {
+        opacity: 0.6;
+      }
+    }
+
+    .marker {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #bbb;
+      text-align: center;
+    }
+
+    svg {
+      display: block;
+      margin: 30px auto;
+    }
+
+    .spine-line {
+      stroke: #ddd;
+      stroke-width: 1;
+    }
+
+    .branch-line {
+      stroke: #bbb;
+      stroke-width: 1;
+      fill: none;
+    }
+
+    .branch-line.dotted {
+      stroke-dasharray: 4 3;
+    }
+
+    .connection-group {
+      cursor: pointer;
+    }
+
+    .connection-group .connection-line,
+    .connection-group .connection-line-alt,
+    .connection-group .connection-line-warm {
+      opacity: 0.3;
+      transition: opacity 0.2s ease;
+    }
+
+    .connection-group:hover .connection-line,
+    .connection-group:hover .connection-line-alt,
+    .connection-group:hover .connection-line-warm {
+      opacity: 1;
+    }
+
+    .connection-line {
+      stroke: #c4b5fd;
+      stroke-width: 1;
+      fill: none;
+    }
+
+    .connection-line-alt {
+      stroke: #93c5fd;
+      stroke-width: 1;
+      fill: none;
+    }
+
+    .connection-line-warm {
+      stroke: #fca5a5;
+      stroke-width: 1;
+      fill: none;
+    }
+
+    .hit-area {
+      stroke: transparent;
+      stroke-width: 15;
+      fill: none;
+      pointer-events: stroke;
+    }
+
+    .node {
+      fill: #1a1a1a;
+    }
+
+    .node.hollow {
+      fill: #fff;
+      stroke: #1a1a1a;
+      stroke-width: 1.5;
+    }
+
+    .diamond {
+      fill: #1a1a1a;
+    }
+
+    .label {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 400;
+      fill: #333;
+    }
+
+    .label-year {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      fill: #999;
+    }
+
+    .label-detail {
+      font-size: 9px;
+      fill: #aaa;
+      font-weight: 300;
+    }
+
+    .month-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      fill: #ccc;
+      transition: fill 0.3s ease, font-weight 0.3s ease;
+    }
+
+    .month-label.highlighted {
+      fill: #1a1a1a;
+      font-weight: 700;
+    }
+
+    /* Expanded node panel */
+    .expanded-panel {
+      position: absolute;
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      padding: 16px;
+      width: 280px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      z-index: 100;
+      font-size: 13px;
+      /* Animation setup */
+      opacity: 0;
+      transform: translateY(-10px) scale(0.95);
+      transform-origin: top left;
+    }
+
+    .expanded-panel.show {
+      animation: panelDrawIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .expanded-panel.show-left {
+      transform-origin: top right;
+    }
+
+    @keyframes panelDrawIn {
+      0% {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
+        clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+      }
+      40% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      }
+    }
+
+    .expanded-panel .panel-content {
+      opacity: 0;
+    }
+
+    .expanded-panel.show .panel-content {
+      animation: contentFadeIn 0.3s ease-out 0.2s forwards;
+    }
+
+    @keyframes contentFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Staggered sprint item animations */
+    .expanded-panel.show .sprint-item {
+      opacity: 0;
+      animation: sprintSlideIn 0.3s ease-out forwards;
+    }
+
+    .expanded-panel.show .sprint-item:nth-child(1) { animation-delay: 0.25s; }
+    .expanded-panel.show .sprint-item:nth-child(2) { animation-delay: 0.35s; }
+    .expanded-panel.show .sprint-item:nth-child(3) { animation-delay: 0.45s; }
+    .expanded-panel.show .sprint-item:nth-child(4) { animation-delay: 0.55s; }
+    .expanded-panel.show .sprint-item:nth-child(5) { animation-delay: 0.65s; }
+
+    @keyframes sprintSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    /* Sprint list border draws in */
+    .sprint-list {
+      list-style: none;
+      border-left: 2px solid transparent;
+      padding-left: 12px;
+      margin: 0;
+      position: relative;
+    }
+
+    .expanded-panel.show .sprint-list::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 2px;
+      background: #e5e5e5;
+      animation: borderDrawDown 0.4s ease-out 0.2s forwards;
+      height: 0;
+    }
+
+    @keyframes borderDrawDown {
+      to {
+        height: 100%;
+      }
+    }
+
+    .expanded-panel h3 {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      color: #1a1a1a;
+    }
+
+    .expanded-panel .summary {
+      color: #666;
+      font-size: 12px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .expanded-panel .links-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+    }
+
+    .expanded-panel .links-row a {
+      color: #6366f1;
+      text-decoration: none;
+    }
+
+    .expanded-panel .links-row a:hover {
+      text-decoration: underline;
+    }
+
+    /* sprint-list styles moved to animation section above */
+
+    .sprint-item {
+      position: relative;
+      padding: 8px 0;
+      border-bottom: 1px solid #f5f5f5;
+    }
+
+    .sprint-item:last-child {
+      border-bottom: none;
+    }
+
+    .sprint-item::before {
+      content: '';
+      position: absolute;
+      left: -16px;
+      top: 12px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ddd;
+    }
+
+    .sprint-item.current::before {
+      background: #1a1a1a;
+    }
+
+    .sprint-item.current {
+      font-weight: 500;
+    }
+
+    .sprint-date {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .sprint-item.current .sprint-date {
+      color: #666;
+    }
+
+    .sprint-summary {
+      color: #666;
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .sprint-item.current .sprint-summary {
+      color: #333;
+    }
+
+    .sprint-item a.jump-link {
+      font-size: 10px;
+      color: #6366f1;
+      text-decoration: none;
+      margin-left: 8px;
+    }
+
+    .sprint-item a.jump-link:hover {
+      text-decoration: underline;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: #999;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .close-btn:hover {
+      color: #333;
+    }
+
+    .node-clickable {
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="timeline-container">
+    <div class="marker">Now</div>
+
+    <!-- Expanded panel (hidden by default) -->
+    <div id="expanded-panel" class="expanded-panel" style="display: none;">
+      <button class="close-btn" onclick="closePanel()">&times;</button>
+      <div class="panel-content">
+        <h3 id="panel-title"></h3>
+        <p class="summary" id="panel-summary"></p>
+        <div class="links-row" id="panel-links"></div>
+      </div>
+      <ul class="sprint-list" id="panel-sprints"></ul>
+    </div>
+
+    <svg id="timeline-svg" viewBox="0 0 900 1800" width="900" height="1800">
+      <defs>
+        <!-- Blur filter for connection lines passing behind nodes -->
+        <filter id="connection-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      <!-- Connection lines will be rendered here by JS -->
+      <g id="connections-layer"></g>
+
+      <!-- Central spine -->
+      <line x1="450" y1="0" x2="450" y2="1800" class="spine-line"/>
+
+      <!-- Nodes layer -->
+      <g id="nodes-layer"></g>
+
+      <!-- Past fade circles rendered by JS -->
+    </svg>
+
+    <div class="marker">2025</div>
+  </div>
+
+  <script>
+    // Configuration
+    const SPINE_X = 450;
+    const LEFT_X = 250;   // 200px from spine
+    const RIGHT_X = 650;  // 200px from spine
+    const BRANCH_OFFSET = 10; // vertical offset for branch curve
+
+    // Project metadata with sprint history
+    const projectMeta = {
+      'session-zero': {
+        name: 'Session Zero',
+        repo: 'https://github.com/Ngisedesign/session-zero',
+        url: 'https://session-zero-app.vercel.app',
+        summary: 'D&D character creation app with AI-powered backstory generation',
+        sprints: [
+          { date: 'Jan 26, 2026', summary: 'Voice mode integration, montage sequences' },
+          { date: 'Jan 15, 2026', summary: 'Flesh out mode, character relationship mapping' },
+          { date: 'Dec 28, 2025', summary: 'Initial MVP with character builder and AI backstory' }
+        ]
+      },
+      'snowbunny': {
+        name: 'SnowBunny',
+        summary: 'Ski day-trip planner with real-time conditions',
+        sprints: [
+          { date: 'Jan 18, 2026', summary: 'Weather integration, resort recommendations' }
+        ]
+      },
+      'fitnesscoach': {
+        name: 'FitnessCoach',
+        repo: 'https://github.com/Ngisedesign/fitnesscoach',
+        summary: 'AI fitness coaching with voice interaction',
+        sprints: [
+          { date: 'Feb 20, 2026', summary: 'Workout tracking, voice feedback loop' },
+          { date: 'Jan 10, 2026', summary: 'Exercise library, form guidance' },
+          { date: 'Dec 15, 2025', summary: 'Initial concept and core architecture' }
+        ]
+      },
+      'symby': {
+        name: 'Symby',
+        summary: 'Persistent AI agent with memory and continuous identity',
+        sprints: [
+          { date: 'Mar 2026', summary: 'Mac Mini setup, rename from Aria' },
+          { date: 'Feb 2026', summary: 'Journal system, semantic memory' },
+          { date: 'Jan 26, 2026', summary: 'Core system architecture, soul.md' }
+        ]
+      }
+    };
+
+    // Map individual timeline nodes to their project group
+    const nodeToProject = {
+      'session-zero-jan': 'session-zero',
+      'session-zero-jan2': 'session-zero',
+      'session-zero-dec': 'session-zero',
+      'snowbunny': 'snowbunny',
+      'fitnesscoach-feb': 'fitnesscoach',
+      'fitnesscoach-jan': 'fitnesscoach',
+      'fitnesscoach-dec': 'fitnesscoach',
+      'symby-mar': 'symby',
+      'symby-feb': 'symby',
+      'symby-jan': 'symby'
+    };
+
+    // Define all projects with their data
+    const projects = [
+      // MARCH 2026
+      { id: 'project-viz', name: 'Project Viz', y: 80, side: 'right', type: 'ongoing', detail: 'in progress', date: 'Mar 2026', month: 'Mar', monthY: 40 },
+      { id: 'symby-mar', name: 'Symby System', y: 130, side: 'left', type: 'ongoing', detail: 'continuous', date: 'Mar 2026' },
+      { id: 'tuesday-eats', name: 'Tuesday Eats', y: 180, side: 'right', type: 'shipped', date: 'Mar 2026' },
+
+      // FEBRUARY 2026
+      { id: 'fitnesscoach-feb', name: 'FitnessCoach', y: 290, side: 'left', type: 'ongoing', detail: 'active dev', date: 'Feb 2026', month: 'Feb', monthY: 250 },
+      { id: 'life-unloader', name: 'Life Unloader', y: 346, side: 'left', type: 'milestone', detail: 'voice brain dump', date: 'Feb 2026' },
+      { id: 'symby-feb', name: 'Symby Agent', y: 390, side: 'left', type: 'shipped', detail: 'evolved', date: 'Feb 2026' },
+
+      // JANUARY 2026
+      { id: 'snowbunny', name: 'SnowBunny', y: 500, side: 'right', type: 'shipped', detail: 'ski day-trips', date: 'Jan 2026', month: 'Jan', monthY: 460 },
+      { id: 'fitnesscoach-jan', name: 'FitnessCoach', y: 550, side: 'left', type: 'shipped', detail: 'continued', date: 'Jan 2026' },
+      { id: 'slag', name: 'SLAG Redesign', y: 600, side: 'left', type: 'shipped', detail: 'Skate Like A Girl', date: 'Jan 2026' },
+      { id: 'session-zero-jan', name: 'Session Zero App', y: 650, side: 'right', type: 'shipped', detail: 'continued', date: 'Jan 26, 2026' },
+      { id: 'aimons', name: 'AImons', y: 700, side: 'right', type: 'shipped', detail: 'Scout, Pixel, Scribe, Critic', date: 'Jan 2026' },
+      { id: 'session-zero-jan2', name: 'Session Zero', y: 750, side: 'right', type: 'shipped', detail: 'ongoing', date: 'Jan 15, 2026' },
+      { id: 'symby-jan', name: 'Symby Agent', y: 806, side: 'left', type: 'milestone', detail: 'core system', date: 'Jan 2026' },
+
+      // 2026 MARKER at y=880
+
+      // DECEMBER 2025
+      { id: 'magnolia', name: 'Magnolia Pet Game', y: 970, side: 'left', type: 'shipped', date: 'Dec 2025', month: 'Dec', monthY: 930, yearMarker: { y: 880, text: '2026' } },
+      { id: 'session-zero-dec', name: 'Session Zero', y: 1026, side: 'right', type: 'milestone', detail: 'D&D app', date: 'Dec 28, 2025' },
+      { id: 'fitnesscoach-dec', name: 'FitnessCoach', y: 1070, side: 'left', type: 'shipped', date: 'Dec 2025' },
+
+      // NOVEMBER 2025
+      { id: 'skilltree', name: 'SkillTreeGame', y: 1180, side: 'right', type: 'ongoing', detail: 'idle adventure', date: 'Nov 2025', month: 'Nov', monthY: 1140 },
+      { id: 'tokyo-expense', name: 'Tokyo Expense App', y: 1230, side: 'left', type: 'shipped', date: 'Nov 2025' },
+      { id: 'axolotl', name: 'Axolotl Pet Game', y: 1280, side: 'right', type: 'shipped', date: 'Nov 2025' },
+
+      // JULY 2025
+      { id: 'timeout', name: 'TimeoutPlanner', y: 1400, side: 'left', type: 'shipped', date: 'Jul 2025', month: 'Jul', monthY: 1360 },
+
+      // JUNE 2025
+      { id: 'mindmap', name: 'Mindmap DanBot', y: 1510, side: 'right', type: 'shipped', date: 'Jun 2025', month: 'Jun', monthY: 1470 },
+
+      // APRIL 2025
+      { id: 'ngised', name: 'ngised Website', y: 1620, side: 'left', type: 'shipped', date: 'Apr 2025', month: 'Apr', monthY: 1580 },
+      { id: 'personal-site', name: 'Personal Website', y: 1670, side: 'right', type: 'shipped', date: 'Apr 2025' },
+    ];
+
+    // Define connections between project continuations
+    const connections = [
+      { from: 'session-zero-jan', to: 'session-zero-jan2', color: 'purple' },  // Session Zero Jan 26 → Jan 15
+      { from: 'session-zero-jan2', to: 'session-zero-dec', color: 'purple' },  // Session Zero Jan 15 → Dec 28
+      { from: 'fitnesscoach-feb', to: 'fitnesscoach-dec', color: 'blue' },    // FitnessCoach Feb → Dec
+      { from: 'symby-mar', to: 'symby-jan', color: 'warm' },                  // Symby Mar → Jan
+    ];
+
+    // Build a lookup map for quick access
+    const projectMap = {};
+    projects.forEach(p => projectMap[p.id] = p);
+
+    // Helper: get node X position
+    function getNodeX(project) {
+      return project.side === 'left' ? LEFT_X : RIGHT_X;
+    }
+
+    // Helper: generate curved bezier path between two nodes on same side
+    function generateConnectionPath(fromProject, toProject) {
+      const fromX = getNodeX(fromProject);
+      const fromY = fromProject.y - BRANCH_OFFSET;  // anchor to branch endpoint, not spine
+      const toX = getNodeX(toProject);
+      const toY = toProject.y - BRANCH_OFFSET;  // anchor to branch endpoint, not spine
+
+      // Both on same side - curve out away from spine
+      const curveOffset = fromProject.side === 'left' ? -30 : 30;  // reduced for tighter layout
+      const midY = (fromY + toY) / 2;
+
+      // Create a smooth S-curve that goes outward
+      const ctrlX = fromX + curveOffset;
+
+      return `M ${fromX} ${fromY}
+              C ${ctrlX} ${fromY}, ${ctrlX} ${midY}, ${ctrlX} ${midY}
+              C ${ctrlX} ${midY}, ${ctrlX} ${toY}, ${toX} ${toY}`;
+    }
+
+    // Check for mobile and adjust layout
+    function isMobile() {
+      return window.innerWidth <= 600;
+    }
+
+    // Get responsive configuration
+    function getConfig() {
+      if (isMobile()) {
+        return {
+          spineX: 60,       // spine on left side
+          leftX: 80,        // all nodes to right of spine
+          rightX: 80,       // same position (single column)
+          svgWidth: 320,
+          branchBendOffset: 15
+        };
+      }
+      return {
+        spineX: SPINE_X,
+        leftX: LEFT_X,
+        rightX: RIGHT_X,
+        svgWidth: 900,
+        branchBendOffset: 20
+      };
+    }
+
+    // Clear and re-render everything
+    function render() {
+      const config = getConfig();
+      const svg = document.getElementById('timeline-svg');
+      const connectionsLayer = document.getElementById('connections-layer');
+      const nodesLayer = document.getElementById('nodes-layer');
+
+      // Update SVG viewBox
+      svg.setAttribute('viewBox', `0 0 ${config.svgWidth} 1800`);
+      svg.setAttribute('width', config.svgWidth);
+
+      // Update spine position
+      const spineLine = svg.querySelector('.spine-line');
+      if (spineLine) {
+        spineLine.setAttribute('x1', config.spineX);
+        spineLine.setAttribute('x2', config.spineX);
+      }
+
+      // Clear layers
+      connectionsLayer.innerHTML = '';
+      nodesLayer.innerHTML = '';
+
+      // Render with current config
+      renderConnectionsWithConfig(config);
+      renderNodesWithConfig(config);
+    }
+
+    // Render connections with config
+    function renderConnectionsWithConfig(config) {
+      const layer = document.getElementById('connections-layer');
+
+      connections.forEach(conn => {
+        const fromProject = projectMap[conn.from];
+        const toProject = projectMap[conn.to];
+
+        if (!fromProject || !toProject) return;
+
+        // On mobile, all nodes are on same side (right of spine)
+        const mobile = isMobile();
+        const fromX = mobile ? config.leftX : getNodeX(fromProject);
+        const toX = mobile ? config.leftX : getNodeX(toProject);
+        const fromY = fromProject.y - BRANCH_OFFSET;
+        const toY = toProject.y - BRANCH_OFFSET;
+
+        // Curve offset - always curve right on mobile
+        const curveOffset = mobile ? 30 : (fromProject.side === 'left' ? -30 : 30);
+        const midY = (fromY + toY) / 2;
+        const ctrlX = fromX + curveOffset;
+
+        const pathD = `M ${fromX} ${fromY}
+                C ${ctrlX} ${fromY}, ${ctrlX} ${midY}, ${ctrlX} ${midY}
+                C ${ctrlX} ${midY}, ${ctrlX} ${toY}, ${toX} ${toY}`;
+
+        const colorClass = conn.color === 'blue' ? 'connection-line-alt' :
+                          conn.color === 'warm' ? 'connection-line-warm' :
+                          'connection-line';
+
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        group.setAttribute('class', 'connection-group');
+
+        const hitArea = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        hitArea.setAttribute('d', pathD);
+        hitArea.setAttribute('class', 'hit-area');
+        group.appendChild(hitArea);
+
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        line.setAttribute('d', pathD);
+        line.setAttribute('class', colorClass);
+        line.setAttribute('filter', 'url(#connection-glow)');
+        group.appendChild(line);
+
+        layer.appendChild(group);
+      });
+    }
+
+    // Render nodes with config
+    function renderNodesWithConfig(config) {
+      const layer = document.getElementById('nodes-layer');
+      const mobile = isMobile();
+
+      projects.forEach(project => {
+        // On mobile, all nodes go to right of spine
+        const nodeX = mobile ? config.leftX : getNodeX(project);
+        const textAnchor = 'start';  // always left-align text on mobile, for desktop use original logic
+        const textX = mobile ? nodeX + 10 : (project.side === 'left' ? nodeX - 10 : nodeX + 10);
+        const actualTextAnchor = mobile ? 'start' : (project.side === 'left' ? 'end' : 'start');
+
+        // Year marker with background
+        if (project.yearMarker) {
+          // Background rect to mask the spine line
+          const yearBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          yearBg.setAttribute('x', config.spineX - 24);
+          yearBg.setAttribute('y', project.yearMarker.y - 10);
+          yearBg.setAttribute('width', 48);
+          yearBg.setAttribute('height', 16);
+          yearBg.setAttribute('fill', '#fff');
+          layer.appendChild(yearBg);
+
+          const yearText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          yearText.setAttribute('x', config.spineX);
+          yearText.setAttribute('y', project.yearMarker.y);
+          yearText.setAttribute('class', 'month-label');
+          yearText.setAttribute('text-anchor', 'middle');
+          yearText.setAttribute('font-size', '12');
+          yearText.setAttribute('fill', '#999');
+          yearText.textContent = project.yearMarker.text;
+          layer.appendChild(yearText);
+        }
+
+        // Month label with background
+        if (project.month) {
+          // Background rect to mask the spine line
+          const monthBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          monthBg.setAttribute('x', config.spineX - 20);
+          monthBg.setAttribute('y', project.monthY - 10);
+          monthBg.setAttribute('width', 40);
+          monthBg.setAttribute('height', 16);
+          monthBg.setAttribute('fill', '#fff');
+          layer.appendChild(monthBg);
+
+          const monthText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          monthText.setAttribute('x', config.spineX);
+          monthText.setAttribute('y', project.monthY);
+          monthText.setAttribute('class', 'month-label');
+          monthText.setAttribute('text-anchor', 'middle');
+          monthText.textContent = project.month;
+          layer.appendChild(monthText);
+        }
+
+        // Spine node
+        if (project.type === 'milestone') {
+          const diamond = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          const y = project.y;
+          diamond.setAttribute('points', `${config.spineX},${y-6} ${config.spineX+6},${y} ${config.spineX},${y+6} ${config.spineX-6},${y}`);
+          diamond.setAttribute('class', 'diamond');
+          layer.appendChild(diamond);
+        } else {
+          const spineCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          spineCircle.setAttribute('cx', config.spineX);
+          spineCircle.setAttribute('cy', project.y);
+          spineCircle.setAttribute('r', 4);
+          spineCircle.setAttribute('class', 'node');
+          layer.appendChild(spineCircle);
+        }
+
+        // Branch line
+        const branchY = project.y - BRANCH_OFFSET;
+        const bendOffset = mobile ? 15 : config.branchBendOffset;
+        const bendX = config.spineX + bendOffset;  // always goes right on mobile
+        const branchPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+        if (mobile) {
+          branchPath.setAttribute('d', `M${config.spineX},${project.y} L${bendX},${branchY} L${nodeX},${branchY}`);
+        } else {
+          const desktopBendX = config.spineX + (project.side === 'left' ? -20 : 20);
+          branchPath.setAttribute('d', `M${config.spineX},${project.y} L${desktopBendX},${branchY} L${nodeX},${branchY}`);
+        }
+        branchPath.setAttribute('class', project.type === 'ongoing' ? 'branch-line dotted' : 'branch-line');
+        layer.appendChild(branchPath);
+
+        // End node (clickable if has metadata)
+        const hasMetadata = nodeToProject[project.id] && projectMeta[nodeToProject[project.id]];
+
+        const endCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        endCircle.setAttribute('cx', nodeX);
+        endCircle.setAttribute('cy', branchY);
+        endCircle.setAttribute('r', hasMetadata ? 5 : 3); // Slightly larger if clickable
+        endCircle.setAttribute('class', project.type === 'ongoing' ? 'node hollow' : 'node');
+        if (hasMetadata) {
+          endCircle.classList.add('node-clickable');
+          endCircle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showPanel(project.id, nodeX, branchY);
+          });
+        }
+        layer.appendChild(endCircle);
+
+        // Date label
+        const dateText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        dateText.setAttribute('x', textX);
+        dateText.setAttribute('y', branchY - 13);
+        dateText.setAttribute('class', 'label-year');
+        dateText.setAttribute('text-anchor', actualTextAnchor);
+        dateText.textContent = project.date;
+        layer.appendChild(dateText);
+
+        // Project name
+        const nameText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        nameText.setAttribute('x', textX);
+        nameText.setAttribute('y', branchY);
+        nameText.setAttribute('class', 'label');
+        nameText.setAttribute('text-anchor', actualTextAnchor);
+        nameText.textContent = project.name;
+        if (hasMetadata) {
+          nameText.classList.add('node-clickable');
+          nameText.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showPanel(project.id, nodeX, branchY);
+          });
+        }
+        layer.appendChild(nameText);
+
+        // Detail label
+        if (project.detail) {
+          const detailText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          detailText.setAttribute('x', textX);
+          detailText.setAttribute('y', branchY + 13);
+          detailText.setAttribute('class', 'label-detail');
+          detailText.setAttribute('text-anchor', actualTextAnchor);
+          detailText.textContent = project.detail;
+          layer.appendChild(detailText);
+        }
+      });
+
+      // Past fade circles
+      const fadeCircles = [
+        { cy: 1720, r: 3, opacity: 0.3 },
+        { cy: 1750, r: 2, opacity: 0.15 },
+        { cy: 1775, r: 1.5, opacity: 0.08 }
+      ];
+      fadeCircles.forEach(c => {
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', config.spineX);
+        circle.setAttribute('cy', c.cy);
+        circle.setAttribute('r', c.r);
+        circle.setAttribute('class', 'node');
+        circle.setAttribute('fill-opacity', c.opacity);
+        layer.appendChild(circle);
+      });
+    }
+
+    // Track currently expanded node
+    let expandedNodeId = null;
+
+    // Close the expanded panel
+    function closePanel() {
+      const panel = document.getElementById('expanded-panel');
+      panel.classList.remove('show', 'show-left');
+      panel.style.display = 'none';
+      expandedNodeId = null;
+    }
+
+    // Highlight a month label on the timeline
+    function highlightMonth(targetNode) {
+      // Clear any existing highlights
+      const allMonthLabels = document.querySelectorAll('.month-label');
+      allMonthLabels.forEach(label => label.classList.remove('highlighted'));
+
+      // Find the month that corresponds to this node
+      // Look for a month label that's near this node's Y position
+      let closestMonthProject = null;
+      let closestDistance = Infinity;
+
+      projects.forEach(p => {
+        if (p.month && p.monthY) {
+          const distance = Math.abs(p.monthY - targetNode.y);
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            closestMonthProject = p;
+          }
+        }
+      });
+
+      // Find and highlight that month label in the SVG
+      if (closestMonthProject) {
+        allMonthLabels.forEach(label => {
+          if (label.textContent === closestMonthProject.month) {
+            label.classList.add('highlighted');
+          }
+        });
+      }
+    }
+
+    // Helper: Extract month, day, and year from various date formats
+    // "Jan 2026" → { month: "Jan", day: null, year: "2026" }
+    // "Jan 15, 2026" → { month: "Jan", day: "15", year: "2026" }
+    // "Mar 2026" → { month: "Mar", day: null, year: "2026" }
+    function parseDateParts(dateStr) {
+      const parts = dateStr.replace(',', '').split(' ');
+      const month = parts[0]; // Always first
+      const year = parts[parts.length - 1]; // Always last
+      const day = parts.length === 3 ? parts[1] : null; // Middle part if exists
+      return { month, day, year };
+    }
+
+    // Helper: Check if two dates match (accounting for day when present)
+    function datesMatch(date1, date2) {
+      // Month and year must always match
+      if (date1.month !== date2.month || date1.year !== date2.year) {
+        return false;
+      }
+      // If both have days, they must match
+      if (date1.day && date2.day) {
+        return date1.day === date2.day;
+      }
+      // If neither has a day, it's a match
+      if (!date1.day && !date2.day) {
+        return true;
+      }
+      // One has a day and one doesn't - don't match (be specific)
+      return false;
+    }
+
+    // Show expanded panel for a node
+    function showPanel(nodeId, nodeX, nodeY) {
+      const projectKey = nodeToProject[nodeId];
+      if (!projectKey) return;
+
+      const meta = projectMeta[projectKey];
+      if (!meta) return;
+
+      const project = projectMap[nodeId];
+      const panel = document.getElementById('expanded-panel');
+      const titleEl = document.getElementById('panel-title');
+      const summaryEl = document.getElementById('panel-summary');
+      const linksEl = document.getElementById('panel-links');
+      const sprintsEl = document.getElementById('panel-sprints');
+
+      // Fill in content
+      titleEl.textContent = meta.name;
+      summaryEl.textContent = meta.summary;
+
+      // Build links row: Live first, then GitHub
+      linksEl.innerHTML = '';
+      if (meta.url) {
+        const liveLink = document.createElement('a');
+        liveLink.href = meta.url;
+        liveLink.target = '_blank';
+        liveLink.textContent = 'live ↗';
+        linksEl.appendChild(liveLink);
+      }
+      if (meta.repo) {
+        const repoLink = document.createElement('a');
+        repoLink.href = meta.repo;
+        repoLink.target = '_blank';
+        repoLink.textContent = 'repo ↗';
+        linksEl.appendChild(repoLink);
+      }
+
+      // Parse clicked node's date
+      const nodeDate = parseDateParts(project.date);
+
+      // Build sprint list
+      sprintsEl.innerHTML = '';
+
+      meta.sprints.forEach((sprint) => {
+        const li = document.createElement('li');
+        li.className = 'sprint-item';
+
+        const sprintDate = parseDateParts(sprint.date);
+        const isCurrent = datesMatch(nodeDate, sprintDate);
+
+        if (isCurrent) {
+          li.classList.add('current');
+        }
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'sprint-date';
+        dateSpan.textContent = sprint.date;
+        li.appendChild(dateSpan);
+
+        // Add jump link for non-current sprints (if there's a node to jump to)
+        if (!isCurrent) {
+          const targetNode = projects.find(p => {
+            const pKey = nodeToProject[p.id];
+            if (pKey !== projectKey) return false;
+            const pDate = parseDateParts(p.date);
+            return datesMatch(pDate, sprintDate);
+          });
+
+          if (targetNode) {
+            const jumpLink = document.createElement('a');
+            jumpLink.href = '#';
+            jumpLink.className = 'jump-link';
+            jumpLink.textContent = '→';
+            jumpLink.onclick = (e) => {
+              e.preventDefault();
+              const svg = document.getElementById('timeline-svg');
+              const rect = svg.getBoundingClientRect();
+              const scale = rect.height / 1800;
+              const scrollY = window.scrollY + rect.top + (targetNode.y * scale) - window.innerHeight / 2;
+              window.scrollTo({ top: scrollY, behavior: 'smooth' });
+
+              closePanel();
+              const config = getConfig();
+              const targetX = isMobile() ? config.leftX : getNodeX(targetNode);
+              const targetY = targetNode.y - BRANCH_OFFSET;
+              setTimeout(() => showPanel(targetNode.id, targetX, targetY), 300);
+            };
+            dateSpan.appendChild(jumpLink);
+          }
+        }
+
+        const summaryP = document.createElement('p');
+        summaryP.className = 'sprint-summary';
+        summaryP.textContent = sprint.summary;
+        li.appendChild(summaryP);
+
+        sprintsEl.appendChild(li);
+      });
+
+      // Position panel
+      const container = document.querySelector('.timeline-container');
+      const containerRect = container.getBoundingClientRect();
+      const svg = document.getElementById('timeline-svg');
+      const svgRect = svg.getBoundingClientRect();
+
+      // Calculate position relative to container
+      const scale = svgRect.width / parseFloat(svg.getAttribute('viewBox').split(' ')[2]);
+      const panelLeft = (nodeX * scale) + (svgRect.left - containerRect.left);
+      const panelTop = (nodeY * scale) + (svgRect.top - containerRect.top);
+
+      // Position to the side of the node
+      const config = getConfig();
+      if (project.side === 'left' && !isMobile()) {
+        panel.style.left = (panelLeft - 300) + 'px';
+      } else {
+        panel.style.left = (panelLeft + 20) + 'px';
+      }
+      panel.style.top = panelTop + 'px';
+
+      // Reset and trigger animation
+      panel.classList.remove('show', 'show-left');
+      panel.style.display = 'block';
+
+      // Force reflow to reset animation
+      void panel.offsetWidth;
+
+      // Add animation class (with direction for left-side panels)
+      if (project.side === 'left' && !isMobile()) {
+        panel.classList.add('show', 'show-left');
+      } else {
+        panel.classList.add('show');
+      }
+
+      expandedNodeId = nodeId;
+    }
+
+    // Initialize
+    render();
+
+    // Re-render on resize
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        render();
+        closePanel(); // Close panel on resize to avoid positioning issues
+      }, 150);
+    });
+
+    // Close panel when clicking outside
+    document.addEventListener('click', (e) => {
+      const panel = document.getElementById('expanded-panel');
+      if (!panel.contains(e.target) && !e.target.closest('.node-clickable')) {
+        closePanel();
+      }
+    });
+  </script>
+</body>
+</html>
